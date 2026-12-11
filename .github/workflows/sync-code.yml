@@ -34,6 +34,7 @@ jobs:
           # NOTE: .csproj and other config files outside these paths remain completely untouched on main.
           git checkout origin/sdk-8 -- CGUI-master/CGAlgorithms/Algorithms/
           git checkout origin/sdk-8 -- README.md
+          git checkout origin/sdk-8 -- CGUI-master/'CGUI Testcases'/
           # Add more paths if needed, e.g.:
           # git checkout origin/sdk-8 -- Controllers/
 
