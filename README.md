@@ -14,6 +14,17 @@
 
 ---
 
+## Milestone 2
+
+- [ ] SweepLine
+- [ ] SubtractingEars
+- [ ] MonotonePartitioning ( Y-Monotone)
+
+---
+
+> [!IMPORTANT]
+> Test cases for milestone 2 are only the drawn geometry, via `CGUI Testcases/` in the `CGUI-master/` root. They apparently are win forms so will work properly only on windows :(
+
 # Quick summary
 
 - This repo has 2 branches: main and sdk-8, one obviously uses sdk 8 while the other uses og template sdk, write your code in whichever branch you like, push and pull actions are auto synced
