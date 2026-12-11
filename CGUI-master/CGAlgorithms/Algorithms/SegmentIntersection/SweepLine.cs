@@ -6,30 +6,25 @@ using CGUtilities.DataStructures;
 
 namespace CGAlgorithms.Algorithms.SegmentIntersection
 {
-    /// <summary>
-    /// Bentley-Ottmann sweep line: reports every intersection point between the input segments
-    /// in O((N + K) log N), where K = number of intersection points.
-    /// Handles: vertical segments, touching at endpoints, T-touches, and many segments through one point.
-    /// (Collinear OVERLAPPING segments are not supported.)
-    /// </summary>
+
     class SweepLine : Algorithm
     {
         private class Seg
         {
             public int Id;
-            public Point L, R;          // L = lexicographically smaller endpoint (x, then y)
-            public double Slope;        // +infinity for a vertical segment
+            public Point L, R;       
+            public double Slope;      
             public bool Vertical;
         }
 
         private class Event
         {
             public double X, Y;
-            public List<Seg> U = new List<Seg>();   // segments that START at this point
+            public List<Seg> U = new List<Seg>();   
         }
 
-        private double px, py;          // current event point (the sweep position)
-        private bool after;             // true: order ties just AFTER the event point, false: just BEFORE
+        private double px, py;         
+        private bool after;            
 
         private OrderedSet<Event> events;
         private OrderedSet<Seg> status;
@@ -37,8 +32,7 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
 
         private static double Eps { get { return Constants.Epsilon; } }
 
-        // ---------- comparers ----------
-        // y of the segment on the sweep line. A vertical segment "is" at the current event height.
+   
         private double YAt(Seg s, double x, double y)
         {
             if (s.Vertical) return Math.Min(Math.Max(y, s.L.Y), s.R.Y);
@@ -50,7 +44,7 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
             if (a.Id == b.Id) return 0;
             double ya = YAt(a, px, py), yb = YAt(b, px, py);
             if (Math.Abs(ya - yb) > Eps) return ya < yb ? -1 : 1;
-            int c = a.Slope.CompareTo(b.Slope);                  // they touch here: order by slope
+            int c = a.Slope.CompareTo(b.Slope);               
             if (c != 0) return after ? c : -c;
             return a.Id.CompareTo(b.Id);
         }
@@ -63,7 +57,7 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
             return 0;
         }
 
-        // node segment vs. the current event point: below (-1), passes through (0), above (1)
+
         private int CompareToPoint(Seg s, Seg unused)
         {
             double y = YAt(s, px, py);
@@ -71,13 +65,13 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
             return y < py ? -1 : 1;
         }
 
-        // ---------- geometry ----------
+
         private static Point Intersect(Seg a, Seg b)
         {
             Point d1 = a.L.Vector(a.R);
             Point d2 = b.L.Vector(b.R);
             double denom = HelperMethods.CrossProduct(d1, d2);
-            if (Math.Abs(denom) <= 1e-12 * d1.Magnitude() * d2.Magnitude()) return null;   // parallel / collinear
+            if (Math.Abs(denom) <= 1e-12 * d1.Magnitude() * d2.Magnitude()) return null;  
             Point w = a.L.Vector(b.L);
             double t = HelperMethods.CrossProduct(w, d2) / denom;
             double u = HelperMethods.CrossProduct(w, d1) / denom;
@@ -87,7 +81,6 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
             return new Point(a.L.X + t * d1.X, a.L.Y + t * d1.Y);
         }
 
-        // ---------- events ----------
         private void AddEvent(double x, double y, Seg starting)
         {
             Event probe = new Event { X = x, Y = y };
@@ -96,7 +89,7 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
             if (starting != null) probe.U.Add(starting);
         }
 
-        // two segments that became neighbours: if they cross AFTER the current event point, schedule it
+    
         private void CheckPair(Seg a, Seg b)
         {
             if (a == null || b == null) return;
@@ -108,7 +101,7 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
 
         private Seg SegAt(int i) { return (i >= 0 && i < status.Count) ? status[i] : null; }
 
-        // ---------- main ----------
+     
         public override void Run(List<CGUtilities.Point> points, List<CGUtilities.Line> lines, List<CGUtilities.Polygon> polygons, ref List<CGUtilities.Point> outPoints, ref List<CGUtilities.Line> outLines, ref List<CGUtilities.Polygon> outPolygons)
         {
             events = new OrderedSet<Event>(CompareEvents);
@@ -120,7 +113,7 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
             foreach (Line ln in lines)
             {
                 Point p = ln.Start, q = ln.End;
-                if (Math.Abs(p.X - q.X) <= Eps && Math.Abs(p.Y - q.Y) <= Eps) continue;   // degenerate segment
+                if (Math.Abs(p.X - q.X) <= Eps && Math.Abs(p.Y - q.Y) <= Eps) continue;  
                 bool swap = q.X < p.X - Eps || (Math.Abs(q.X - p.X) <= Eps && q.Y < p.Y);
                 if (swap) { Point t = p; p = q; q = t; }
 
@@ -134,7 +127,6 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
                 AddEvent(q.X, q.Y, null);
             }
 
-            // 2) sweep
             Func<Seg, Seg, int> toPoint = CompareToPoint;
             Seg probeSeg = new Seg { Id = -1 };
 
@@ -142,12 +134,12 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
             {
                 Event e = events.RemoveFirst();
                 px = e.X; py = e.Y;
-                after = false;                                       // the tree is currently ordered "before" this point
+                after = false;                                    
 
                 // segments already in the status that contain the event point (contiguous block)
                 int start = status.IndexOf(probeSeg, toPoint);
-                List<Seg> lower = new List<Seg>();                   // L: end here
-                List<Seg> inner = new List<Seg>();                   // C: pass through
+                List<Seg> lower = new List<Seg>();                 
+                List<Seg> inner = new List<Seg>();                   
                 if (start >= 0)
                 {
                     for (int i = start; i < status.Count; i++)
@@ -158,7 +150,7 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
                     }
                 }
 
-                // every point where 2 or more segments meet is an intersection
+               
                 if (e.U.Count + lower.Count + inner.Count >= 2) Report(px, py, outPoints);
 
                 // remove L and C, then re-insert C and U ordered just AFTER the point
@@ -172,7 +164,7 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
 
                 if (ins.Count == 0)
                 {
-                    if (start >= 0) CheckPair(SegAt(start - 1), SegAt(start));   // the old neighbours of the removed block
+                    if (start >= 0) CheckPair(SegAt(start - 1), SegAt(start));  
                 }
                 else
                 {
