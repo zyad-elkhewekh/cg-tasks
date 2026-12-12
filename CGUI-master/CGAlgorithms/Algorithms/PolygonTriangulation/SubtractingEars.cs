@@ -12,7 +12,15 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
         public override void Run(List<CGUtilities.Point> points, List<CGUtilities.Line> lines, List<CGUtilities.Polygon> polygons, ref List<CGUtilities.Point> outPoints, ref List<CGUtilities.Line> outLines, ref List<CGUtilities.Polygon> outPolygons)
         {
             int n = points.Count;
-            if (n < 4) return;
+
+            outPoints.AddRange(points);
+
+            if (n < 3) return;
+            if (n == 3)
+            {
+                outPolygons.Add(MakeTriangle(points[0], points[1], points[2]));
+                return;
+            }
 
             // make it counter-clockwise so "Left" means convex
             List<Point> poly = new List<Point>(points);
@@ -43,6 +51,8 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
 
                 int p = prev[ear], q = next[ear];
                 outLines.Add(new Line(poly[p], poly[q])); // the diagonal
+                outPolygons.Add(MakeTriangle(poly[p], poly[ear], poly[q]));  // the clipped ear
+
 
                 // unlink the ear
                 removed[ear] = true;
@@ -54,6 +64,17 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                 isEar[p] = IsEar(poly, prev, next, removed, p);
                 isEar[q] = IsEar(poly, prev, next, removed, q);
             }
+            if (remaining == 3)
+            {
+                int s = 0;
+                while (removed[s]) s++;
+                outPolygons.Add(MakeTriangle(poly[prev[s]], poly[s], poly[next[s]]));
+            }
+        }
+
+        private static Polygon MakeTriangle(Point a, Point b, Point c)
+        {
+            return new Polygon(new List<Line> { new Line(a, b), new Line(b, c), new Line(c, a) });
         }
 
         private static bool IsEar(List<Point> poly, int[] prev, int[] next, bool[] removed, int cur)
@@ -80,7 +101,7 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                 Point p = poly[i], q = poly[(i + 1) % poly.Count];
                 sum += p.X * q.Y - q.X * p.Y;
             }
-            return sum / 2; // 0 means counter-clockwise
+            return sum / 2; // > 0 means counter-clockwise
         }
 
         public override string ToString()
