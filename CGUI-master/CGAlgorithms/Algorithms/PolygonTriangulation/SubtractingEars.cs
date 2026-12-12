@@ -1,5 +1,5 @@
 ﻿using System;
-using CGUtilities
+using CGUtilities;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -12,19 +12,34 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
     {
         public override void Run(List<CGUtilities.Point> points, List<CGUtilities.Line> lines, List<CGUtilities.Polygon> polygons, ref List<CGUtilities.Point> outPoints, ref List<CGUtilities.Line> outLines, ref List<CGUtilities.Polygon> outPolygons)
         {
-            int n = points.Count;
+            List<Point> verts = new List<Point>();
+            if (polygons != null && polygons.Count > 0 && polygons[0].lines.Count > 0)
+            {
+                foreach (Line l in polygons[0].lines) verts.Add(l.Start);
+            }
+            else if (lines != null && lines.Count > 0)
+            {
+                foreach (Line l in lines) verts.Add(l.Start);
+            }
+            else
+            {
+                verts.AddRange(points);
+            }
 
-            outPoints.AddRange(points);
+            // drop a closing duplicate if the last vertex repeats the first
+            if (verts.Count > 1 && verts[verts.Count - 1].Equals(verts[0]))
+                verts.RemoveAt(verts.Count - 1);
 
+            int n = verts.Count;
             if (n < 3) return;
             if (n == 3)
             {
-                outPolygons.Add(MakeTriangle(points[0], points[1], points[2]));
+                outPolygons.Add(MakeTriangle(verts[0], verts[1], verts[2]));
                 return;
             }
 
             // make it counter-clockwise so "Left" means convex
-            List<Point> poly = new List<Point>(points);
+            List<Point> poly = new List<Point>(verts);
             if (SignedArea(poly) < 0) poly.Reverse();
 
             int[] prev = new int[n], next = new int[n];
@@ -42,29 +57,24 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
             int remaining = n;
             while (remaining > 3)
             {
-                // find any ear
                 int ear = -1;
                 for (int i = 0; i < n; i++)
-                {
                     if (!removed[i] && isEar[i]) { ear = i; break; }
-                }
                 if (ear == -1) break;
 
                 int p = prev[ear], q = next[ear];
-                outLines.Add(new Line(poly[p], poly[q])); // the diagonal
-                outPolygons.Add(MakeTriangle(poly[p], poly[ear], poly[q]));  // the clipped ear
+                outLines.Add(new Line(poly[p], poly[q]));
+                outPolygons.Add(MakeTriangle(poly[p], poly[ear], poly[q]));
 
-
-                // unlink the ear
                 removed[ear] = true;
                 next[p] = q;
                 prev[q] = p;
                 remaining--;
 
-                // only the two neighbours can change status
                 isEar[p] = IsEar(poly, prev, next, removed, p);
                 isEar[q] = IsEar(poly, prev, next, removed, q);
             }
+
             if (remaining == 3)
             {
                 int s = 0;
