@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using cguh = CGUtilities.HelperMethods;
 
 namespace CGAlgorithms.Algorithms.PolygonTriangulation
 {
@@ -10,7 +11,76 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
     {
         public override void Run(List<CGUtilities.Point> points, List<CGUtilities.Line> lines, List<CGUtilities.Polygon> polygons, ref List<CGUtilities.Point> outPoints, ref List<CGUtilities.Line> outLines, ref List<CGUtilities.Polygon> outPolygons)
         {
+            int n = points.Count;
+            if (n < 4) return;
 
+            // make it counter-clockwise so "Left" means convex
+            List<Point> poly = new List<Point>(points);
+            if (SignedArea(poly) < 0) poly.Reverse();
+
+            int[] prev = new int[n], next = new int[n];
+            bool[] isEar = new bool[n];
+            bool[] removed = new bool[n];
+            for (int i = 0; i < n; i++)
+            {
+                prev[i] = (i - 1 + n) % n;
+                next[i] = (i + 1) % n;
+            }
+
+            for (int i = 0; i < n; i++)
+                isEar[i] = IsEar(poly, prev, next, removed, i);
+
+            int remaining = n;
+            while (remaining > 3)
+            {
+                // find any ear
+                int ear = -1;
+                for (int i = 0; i < n; i++)
+                {
+                    if (!removed[i] && isEar[i]) { ear = i; break; }
+                }
+                if (ear == -1) break;
+
+                int p = prev[ear], q = next[ear];
+                outLines.Add(new Line(poly[p], poly[q])); // the diagonal
+
+                // unlink the ear
+                removed[ear] = true;
+                next[p] = q;
+                prev[q] = p;
+                remaining--;
+
+                // only the two neighbours can change status
+                isEar[p] = IsEar(poly, prev, next, removed, p);
+                isEar[q] = IsEar(poly, prev, next, removed, q);
+            }
+        }
+
+        private static bool IsEar(List<Point> poly, int[] prev, int[] next, bool[] removed, int cur)
+        {
+            int pi = prev[cur], ni = next[cur];
+            Point a = poly[pi], b = poly[cur], c = poly[ni];
+
+            if (cguh.CheckTurn(new Line(a, b), c) != Enums.TurnType.Left)
+                return false;
+
+            for (int k = next[ni]; k != pi; k = next[k])
+            {
+                if (cguh.PointInTriangle(poly[k], a, b, c) != Enums.PointInPolygon.Outside)
+                    return false;
+            }
+            return true;
+        }
+
+        private static double SignedArea(List<Point> poly)
+        {
+            double sum = 0;
+            for (int i = 0; i < poly.Count; i++)
+            {
+                Point p = poly[i], q = poly[(i + 1) % poly.Count];
+                sum += p.X * q.Y - q.X * p.Y;
+            }
+            return sum / 2; // 0 means counter-clockwise
         }
 
         public override string ToString()
