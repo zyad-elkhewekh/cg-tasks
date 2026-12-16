@@ -100,6 +100,7 @@ namespace CGUI
                 // Clear the result canvas.
                 this.resultCanvas.Points.Clear();
                 this.resultCanvas.Lines.Clear();
+                this.resultCanvas.Polygons.Clear();
 
                 // Populate the result canvase with the results.
                 foreach (var item in points)
@@ -110,6 +111,18 @@ namespace CGUI
                 foreach (var item in lines)
                 {
                     this.resultCanvas.Lines.Add(item);
+                }
+
+                if (lines.Count == 0 && polygon.Count > 0)
+                {
+                    foreach (var item in polygon)
+                    {
+                        foreach (var singleLine in item.lines)
+                        {
+                            this.resultCanvas.Lines.Add(singleLine);
+                        }
+                        this.resultCanvas.Polygons.Add(item);
+                    }
                 }
                 this.loadButton.IsEnabled = false;
                 this.saveButton.IsEnabled = false;
@@ -123,7 +136,7 @@ namespace CGUI
         {
             SaveFileDialog _dialog = new SaveFileDialog();
             _dialog.FileName = "*.cgds";
-            _dialog.ShowDialog(this);
+            if (_dialog.ShowDialog(this) != true) return;
             PointCollectionTranslator pointsTranslator = new PointCollectionTranslator();
             LineCollectionTranslator linesTranslator = new LineCollectionTranslator();
             PolygonCollectionTranslator polygonsTranslator = new PolygonCollectionTranslator();
@@ -135,7 +148,7 @@ namespace CGUI
             OpenFileDialog _dialog = new OpenFileDialog();
             _dialog.Multiselect = false;
             _dialog.Filter = "Computational Geometry Dataset|*.cgds";
-            _dialog.ShowDialog(this);
+            if (_dialog.ShowDialog(this) != true) return;
             string content = FileHelper.Load(_dialog.FileName);
 
             if (content.Equals(String.Empty)) return;
@@ -144,9 +157,7 @@ namespace CGUI
             LineCollectionTranslator linesTranslator = new LineCollectionTranslator();
             PolygonCollectionTranslator polygonsTranslator = new PolygonCollectionTranslator();
 
-            drawingCanvas.Points.Clear();
-            drawingCanvas.Lines.Clear();
-            drawingCanvas.Polygons.Clear();
+            drawingCanvas.Reset();
 
             foreach (CGUtilities.Point singlePoint in pointsTranslator.Decode(content))
             {
