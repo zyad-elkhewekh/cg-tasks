@@ -18,12 +18,15 @@
 
 - [ ] SweepLine
 - [ ] SubtractingEars
-- [ ] MonotonePartitioning ( Y-Monotone)
+- [X] MonotonePartitioning ( Y-Monotone)
 
 ---
 
 > [!IMPORTANT]
-> Test cases for milestone 2 are only the drawn geometry, via `CGUI Testcases/` in the `CGUI-master/` root. They apparently are win forms so will work properly only on windows :(
+> Test cases for Milestone 2 are `.cgds` geometry files in `CGUI-master/CGUI Testcases/`, loaded via the **CGUI** WPF desktop app (Windows only, `net8.0-windows` with `<UseWPF>true</UseWPF>`). Run it with `dotnet run --project CGUI/CGUI.csproj` (from `CGUI-master/`) or press **Start** on `CGUI` in Visual Studio, click **Load** to open a `.cgds` file, and pick an algorithm from the **View** dropdown.
+> - `line intersecting/Lines1..3.cgds` → `Sweep Line`
+> - `Polygon/Polygon1..3.cgds` → non-monotone polygons (`Subtracting Ears`, `Monotone Partitioning`)
+> - `Y-Monotone/Monotone1..3.cgds` → already y-monotone polygons (`Monotone Triangulation`)
 
 # Quick summary
 
